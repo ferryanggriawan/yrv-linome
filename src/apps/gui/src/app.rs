@@ -8,15 +8,19 @@ use crate::fonts::{FontsMsg, FontsView};
 use crate::notifications::{NotificationsMsg, NotificationsView};
 use crate::preset::{PresetMsg, PresetView};
 use crate::shell::{ShellMsg, ShellView};
+use crate::startup::{StartupMsg, StartupView};
 use crate::wallpaper::{WallpaperMsg, WallpaperView};
+use crate::windows::{WindowsMsg, WindowsView};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Shell,
     Appearance,
+    Windows,
     Wallpaper,
     Fonts,
     Notifications,
+    Startup,
     Preset,
     Backup,
 }
@@ -25,9 +29,11 @@ impl Page {
     pub const ALL: &'static [Page] = &[
         Page::Shell,
         Page::Appearance,
+        Page::Windows,
         Page::Wallpaper,
         Page::Fonts,
         Page::Notifications,
+        Page::Startup,
         Page::Preset,
         Page::Backup,
     ];
@@ -36,9 +42,11 @@ impl Page {
         match self {
             Page::Wallpaper => "Wallpaper",
             Page::Appearance => "Appearance",
+            Page::Windows => "Windows",
             Page::Fonts => "Fonts",
             Page::Shell => "Shell",
             Page::Notifications => "Notifications",
+            Page::Startup => "Startup",
             Page::Preset => "Presets",
             Page::Backup => "Backup",
         }
@@ -47,11 +55,13 @@ impl Page {
     pub fn icon_name(self) -> &'static str {
         match self {
             Page::Wallpaper => "preferences-desktop-wallpaper-symbolic",
-            Page::Appearance => "applications-graphics-symbolic",
+            Page::Appearance => "preferences-desktop-appearance-symbolic",
+            Page::Windows => "focus-windows-symbolic",
             Page::Fonts => "preferences-desktop-font-symbolic",
-            Page::Shell => "preferences-desktop-display-symbolic",
+            Page::Shell => "user-desktop-symbolic",
             Page::Notifications => "preferences-system-notifications-symbolic",
-            Page::Preset => "document-save-symbolic",
+            Page::Startup => "preferences-desktop-apps-symbolic",
+            Page::Preset => "user-bookmarks-symbolic",
             Page::Backup => "document-open-recent-symbolic",
         }
     }
@@ -69,9 +79,11 @@ pub struct App {
     toast_overlay: adw::ToastOverlay,
     wallpaper: Controller<WallpaperView>,
     appearance: Controller<AppearanceView>,
+    windows: Controller<WindowsView>,
     fonts: Controller<FontsView>,
     shell: Controller<ShellView>,
     notifications: Controller<NotificationsView>,
+    startup: Controller<StartupView>,
     preset: Controller<PresetView>,
     backup: Controller<BackupView>,
 }
@@ -97,74 +109,11 @@ impl SimpleComponent for App {
                         #[wrap(Some)]
                         set_child = &adw::ToolbarView {
                             add_top_bar = &adw::HeaderBar {},
+                            #[name = "sidebar_list"]
                             #[wrap(Some)]
                             set_content = &gtk4::ListBox {
                                 add_css_class: "navigation-sidebar",
                                 set_selection_mode: gtk4::SelectionMode::Single,
-
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Shell.icon_name()) },
-                                        gtk4::Label { set_label: Page::Shell.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Appearance.icon_name()) },
-                                        gtk4::Label { set_label: Page::Appearance.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Wallpaper.icon_name()) },
-                                        gtk4::Label { set_label: Page::Wallpaper.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Fonts.icon_name()) },
-                                        gtk4::Label { set_label: Page::Fonts.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Notifications.icon_name()) },
-                                        gtk4::Label { set_label: Page::Notifications.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Preset.icon_name()) },
-                                        gtk4::Label { set_label: Page::Preset.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
-                                append = &gtk4::ListBoxRow {
-                                    #[wrap(Some)]
-                                    set_child = &gtk4::Box {
-                                        set_spacing: 12,
-                                        set_margin_all: 8,
-                                        gtk4::Image { set_icon_name: Some(Page::Backup.icon_name()) },
-                                        gtk4::Label { set_label: Page::Backup.title(), set_halign: gtk4::Align::Start },
-                                    }
-                                },
 
                                 connect_row_selected[sender] => move |_, row| {
                                     if let Some(row) = row {
@@ -196,9 +145,11 @@ impl SimpleComponent for App {
                                 set_visible_child_name: model.active_page.title(),
                                 add_titled: (model.shell.widget(), Some(Page::Shell.title()), Page::Shell.title()),
                                 add_titled: (model.appearance.widget(), Some(Page::Appearance.title()), Page::Appearance.title()),
+                                add_titled: (model.windows.widget(), Some(Page::Windows.title()), Page::Windows.title()),
                                 add_titled: (model.wallpaper.widget(), Some(Page::Wallpaper.title()), Page::Wallpaper.title()),
                                 add_titled: (model.fonts.widget(), Some(Page::Fonts.title()), Page::Fonts.title()),
                                 add_titled: (model.notifications.widget(), Some(Page::Notifications.title()), Page::Notifications.title()),
+                                add_titled: (model.startup.widget(), Some(Page::Startup.title()), Page::Startup.title()),
                                 add_titled: (model.preset.widget(), Some(Page::Preset.title()), Page::Preset.title()),
                                 add_titled: (model.backup.widget(), Some(Page::Backup.title()), Page::Backup.title()),
                             }
@@ -220,6 +171,9 @@ impl SimpleComponent for App {
         let appearance = AppearanceView::builder()
             .launch(())
             .forward(sender.input_sender(), AppMsg::ShowToast);
+        let windows = WindowsView::builder()
+            .launch(())
+            .forward(sender.input_sender(), AppMsg::ShowToast);
         let fonts = FontsView::builder()
             .launch(())
             .forward(sender.input_sender(), AppMsg::ShowToast);
@@ -227,6 +181,9 @@ impl SimpleComponent for App {
             .launch(())
             .forward(sender.input_sender(), AppMsg::ShowToast);
         let notifications = NotificationsView::builder()
+            .launch(())
+            .forward(sender.input_sender(), AppMsg::ShowToast);
+        let startup = StartupView::builder()
             .launch(())
             .forward(sender.input_sender(), AppMsg::ShowToast);
         let preset = PresetView::builder()
@@ -241,14 +198,40 @@ impl SimpleComponent for App {
             toast_overlay: adw::ToastOverlay::new(),
             wallpaper,
             appearance,
+            windows,
             fonts,
             shell,
             notifications,
+            startup,
             preset,
             backup,
         };
 
         let widgets = view_output!();
+        for page in Page::ALL {
+            let row_box = gtk4::Box::builder()
+                .orientation(gtk4::Orientation::Horizontal)
+                .spacing(12)
+                .margin_top(6)
+                .margin_bottom(6)
+                .margin_start(8)
+                .margin_end(8)
+                .build();
+            let icon = gtk4::Image::from_icon_name(page.icon_name());
+            icon.set_pixel_size(16);
+            let label = gtk4::Label::builder()
+                .label(page.title())
+                .halign(gtk4::Align::Start)
+                .build();
+            row_box.append(&icon);
+            row_box.append(&label);
+            let row = gtk4::ListBoxRow::builder().child(&row_box).build();
+            widgets.sidebar_list.append(&row);
+        }
+        if let Some(first) = widgets.sidebar_list.row_at_index(0) {
+            widgets.sidebar_list.select_row(Some(&first));
+        }
+
         let mut model = model;
         model.toast_overlay = widgets.toast_overlay.clone();
 
@@ -268,12 +251,40 @@ impl SimpleComponent for App {
             AppMsg::ReloadAll => {
                 self.wallpaper.emit(WallpaperMsg::Reload);
                 self.appearance.emit(AppearanceMsg::Reload);
+                self.windows.emit(WindowsMsg::Reload);
                 self.fonts.emit(FontsMsg::Reload);
                 self.shell.emit(ShellMsg::Reload);
                 self.notifications.emit(NotificationsMsg::Reload);
+                self.startup.emit(StartupMsg::Reload);
                 self.preset.emit(PresetMsg::Reload);
                 self.backup.emit(BackupMsg::Reload);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::Page;
+
+    #[test]
+    fn sidebar_icons_are_unique_symbolic_names() {
+        let mut seen = HashSet::new();
+        for page in Page::ALL {
+            let icon = page.icon_name();
+            assert!(!icon.is_empty(), "{:?} icon must not be empty", page);
+            assert!(
+                icon.ends_with("-symbolic"),
+                "{:?} icon '{icon}' should end with -symbolic",
+                page
+            );
+            assert!(
+                seen.insert(icon),
+                "duplicate sidebar icon '{icon}' for {:?}",
+                page
+            );
         }
     }
 }
