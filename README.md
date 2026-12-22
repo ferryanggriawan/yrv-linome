@@ -1,4 +1,4 @@
-# yrv-linome
+# linome
 
 GNOME desktop appearance customizer built as a Rust workspace under `src/apps/`.
 It provides a shared core library (`linome-core`), a CLI (`linome`), and a GTK4/Libadwaita GUI (`linome-gui`).
