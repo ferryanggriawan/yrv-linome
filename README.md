@@ -7,8 +7,10 @@ It provides a shared core library (`linome-core`), a CLI (`linome`), and a GTK4/
 
 - Wallpaper management for light and dark schemes, folder rotation, and automated sync (Wallhaven or custom URL)
 - Appearance customization: color scheme, accent color, GTK, icon, cursor, and shell themes
+- Window management (GNOME Tweaks parity): titlebar actions, titlebar buttons and placement, click actions, focus mode, auto-raise, and reset to defaults
 - Font selection and text scaling
 - Notification banner and lock-screen toggles
+- Startup applications management (`~/.config/autostart`): add installed apps, add custom commands, enable/disable toggle, and remove
 - GNOME Shell layout, panel/dock/taskbar configuration, and bundled `linome-tray-group@yrv` extension
 - TOML presets for saving and applying full desktop setups
 - Automatic desktop state backups with restore support
@@ -151,8 +153,17 @@ rm -rf ~/.config/linome ~/.local/share/linome
 linome status --json
 linome wallpaper set --light ~/Pictures/day.jpg --dark ~/Pictures/night.jpg --mode zoom
 linome appearance set --color-scheme prefer-dark --accent teal
+linome windows get
+linome windows set --placement left --minimize-button true --center-new-windows true
+linome windows reset
 linome fonts set --scale 1.0
 linome notifications set --banners true --lock-screen false
+linome startup list
+linome startup available --search firefox
+linome startup add firefox.desktop
+linome startup add-custom --name "My Script" --exec "/usr/bin/echo hi" --comment "Example"
+linome startup disable my-script.desktop
+linome startup remove my-script.desktop
 linome list themes
 linome preset save my-setup
 linome preset apply my-setup
@@ -164,6 +175,8 @@ linome setup --revert
 ```
 
 ## Development
+
+For workspace architecture, feature-to-module mapping, and contributor conventions, see [src/apps/README.md](src/apps/README.md).
 
 ### Prerequisites
 
