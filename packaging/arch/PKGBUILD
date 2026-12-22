@@ -1,0 +1,35 @@
+# Maintainer: yrev <ferrya1997@gmail.com>
+pkgname=linome
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="GNOME desktop appearance customizer (CLI and GTK4/Libadwaita GUI)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/ferryanggriawan/yrv-linome"
+license=('MIT' 'Apache-2.0')
+depends=('glib2' 'gtk4' 'libadwaita')
+makedepends=('cargo' 'pkgconf')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+# Run 'updpkgsums' after publishing tag v${pkgver} to populate the release checksum.
+sha256sums=('REPLACE_WITH_RELEASE_SHA256')
+
+prepare() {
+  cargo fetch --locked \
+    --manifest-path "yrv-linome-${pkgver}/src/apps/Cargo.toml" \
+    --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cargo build --frozen --release \
+    --manifest-path "yrv-linome-${pkgver}/src/apps/Cargo.toml" \
+    --workspace
+}
+
+package() {
+  local root="yrv-linome-${pkgver}"
+  install -Dm755 "${root}/src/apps/target/release/linome" "${pkgdir}/usr/bin/linome"
+  install -Dm755 "${root}/src/apps/target/release/linome-gui" "${pkgdir}/usr/bin/linome-gui"
+  install -Dm644 "${root}/deploy/desktop/linome.desktop" "${pkgdir}/usr/share/applications/linome.desktop"
+  install -Dm644 "${root}/deploy/desktop/linome.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/linome.svg"
+  install -Dm644 "${root}/LICENSE-MIT" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-MIT"
+  install -Dm644 "${root}/LICENSE-APACHE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-APACHE"
+}

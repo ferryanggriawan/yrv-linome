@@ -1,0 +1,49 @@
+name: linome
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: ${RELEASE}
+section: x11
+priority: optional
+maintainer: ${MAINTAINER}
+description: |
+  GNOME desktop appearance customizer (CLI and GTK4/Libadwaita GUI)
+  Manage GNOME wallpapers, themes, fonts, notifications, shell layout,
+  presets, backups, and recommended GNOME Shell extensions from the
+  command line or desktop application.
+homepage: https://github.com/ferryanggriawan/yrv-linome
+license: MIT OR Apache-2.0
+
+contents:
+  - src: ./src/apps/target/release/linome
+    dst: /usr/bin/linome
+    file_info:
+      mode: 0755
+  - src: ./src/apps/target/release/linome-gui
+    dst: /usr/bin/linome-gui
+    file_info:
+      mode: 0755
+  - src: ./deploy/desktop/linome.desktop
+    dst: /usr/share/applications/linome.desktop
+    file_info:
+      mode: 0644
+  - src: ./deploy/desktop/linome.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/linome.svg
+    file_info:
+      mode: 0644
+  - src: ./LICENSE-MIT
+    dst: /usr/share/licenses/linome/LICENSE-MIT
+    file_info:
+      mode: 0644
+  - src: ./LICENSE-APACHE
+    dst: /usr/share/licenses/linome/LICENSE-APACHE
+    file_info:
+      mode: 0644
+
+overrides:
+  rpm:
+    depends:
+      - glib2-tools
+      - libgtk-4-1
+      - libadwaita-1-0

@@ -1,0 +1,7 @@
+{
+  "uuid": "linome-tray-group@yrv",
+  "name": "Linome System Tray Group",
+  "description": "Groups AppIndicator and system tray icons into a Windows-style popup drawer or inline collapsible group next to Quick Settings.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 1
+}

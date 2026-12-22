@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: MIT OR GPL-2.0-or-later */
+
+.linome-tray-group-button {
+    padding: 0 4px;
+}
+
+.popup-menu-boxpointer.linome-tray-drawer-menu {
+    min-width: 0;
+}
+
+.popup-menu-boxpointer.linome-tray-drawer-menu .popup-menu-content {
+    padding: 4px;
+}
+
+.linome-tray-drawer-item {
+    padding: 0;
+    background-color: transparent;
+}
+
+.linome-tray-drawer-box {
+    background-color: transparent;
+    border-radius: 10px;
+    padding: 8px;
+}
+
+.linome-tray-drawer-box .panel-button {
+    border-radius: 8px;
+    background-color: transparent;
+    transition-duration: 150ms;
+    -natural-hpadding: 8px;
+    -minimum-hpadding: 8px;
+}
+
+.linome-tray-drawer-box .panel-button > * {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.linome-tray-drawer-box.linome-tray-dark .panel-button:hover,
+.linome-tray-drawer-box.linome-tray-dark .panel-button:focus {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.linome-tray-drawer-box.linome-tray-dark .panel-button:active,
+.linome-tray-drawer-box.linome-tray-dark .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.linome-tray-drawer-box.linome-tray-light .panel-button:hover,
+.linome-tray-drawer-box.linome-tray-light .panel-button:focus {
+    background-color: rgba(0, 0, 0, 0.10);
+}
+
+.linome-tray-drawer-box.linome-tray-light .panel-button:active,
+.linome-tray-drawer-box.linome-tray-light .panel-button:checked {
+    background-color: rgba(0, 0, 0, 0.18);
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Linome
+Comment=Customize GNOME desktop appearance
+Exec=linome-gui
+Icon=linome
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+StartupNotify=true

@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a new feature or enhancement for yrv-linome
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: Describe the problem or limitation this feature would address.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, CLI flags, or UI changes you envision.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: components
+    attributes:
+      label: Affected components
+      options:
+        - label: linome-core
+        - label: linome-cli
+        - label: linome-gui
+        - label: linome-tray-group@yrv extension
+        - label: deploy scripts / packaging

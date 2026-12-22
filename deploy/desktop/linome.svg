@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="#1e293b"/>
+  <rect x="24" y="28" width="80" height="54" rx="8" fill="#0f766e"/>
+  <rect x="34" y="38" width="28" height="34" rx="4" fill="#5eead4" opacity="0.9"/>
+  <rect x="68" y="38" width="26" height="14" rx="4" fill="#f8fafc" opacity="0.85"/>
+  <rect x="68" y="58" width="26" height="14" rx="4" fill="#99f6e4" opacity="0.7"/>
+  <rect x="44" y="92" width="40" height="8" rx="4" fill="#cbd5e1"/>
+</svg>
