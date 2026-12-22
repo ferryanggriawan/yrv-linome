@@ -32,5 +32,23 @@ pub fn run<S: SettingsStore>(service: &LinomeService<S>, json: bool) -> Result<(
         println!("  layout: {}", shell.layout);
         println!("  style:  {}", shell.style.enabled);
     }
+    if let Some(windows) = snapshot.windows {
+        println!("Windows:");
+        println!("  double-click:    {}", windows.double_click_action);
+        println!("  middle-click:    {}", windows.middle_click_action);
+        println!("  secondary-click: {}", windows.secondary_click_action);
+        println!("  maximize-button: {}", windows.show_maximize_button);
+        println!("  minimize-button: {}", windows.show_minimize_button);
+        println!("  placement:       {}", windows.button_placement);
+        println!("  attach-modals:   {}", windows.attach_modal_dialogs);
+        println!("  center-new:      {}", windows.center_new_windows);
+        println!("  action-key:      {}", windows.action_key);
+        println!(
+            "  resize-right:    {}",
+            windows.resize_with_secondary_click
+        );
+        println!("  focus-mode:      {}", windows.focus_mode);
+        println!("  auto-raise:      {}", windows.auto_raise);
+    }
     Ok(())
 }

@@ -10,8 +10,10 @@ use crate::notifications::controller::{self as notifications, NotificationsActio
 use crate::preset::controller::{self as preset, PresetAction};
 use crate::setup::controller::{self as setup, SetupArgs};
 use crate::shell::controller::{self as shell, ShellAction};
+use crate::startup::controller::{self as startup, StartupAction};
 use crate::status::controller as status;
 use crate::wallpaper::controller::{self as wallpaper, WallpaperAction};
+use crate::windows::controller::{self as windows, WindowsAction};
 
 #[derive(Debug, Parser)]
 #[command(name = "linome", version, about = "GNOME desktop appearance customizer CLI")]
@@ -59,6 +61,18 @@ pub enum Commands {
         action: ShellAction,
     },
 
+    /// Manage window management settings (GNOME Tweaks parity)
+    Windows {
+        #[command(subcommand)]
+        action: WindowsAction,
+    },
+
+    /// Manage user startup applications (~/.config/autostart)
+    Startup {
+        #[command(subcommand)]
+        action: StartupAction,
+    },
+
     /// List installed themes, icons, cursors, or shell themes
     List {
         #[arg(value_enum)]
@@ -89,6 +103,8 @@ pub fn execute<S: SettingsStore>(cli: Cli, service: &LinomeService<S>) -> Result
         Commands::Fonts { action } => fonts::run(action, service, cli.json),
         Commands::Notifications { action } => notifications::run(action, service, cli.json),
         Commands::Shell { action } => shell::run(action, service, cli.json),
+        Commands::Windows { action } => windows::run(action, service, cli.json),
+        Commands::Startup { action } => startup::run(action, service, cli.json),
         Commands::List { kind } => list::run(kind, service, cli.json),
         Commands::Preset { action } => preset::run(action, service, cli.json),
         Commands::Backup { action } => backup::run(action, service, cli.json),
