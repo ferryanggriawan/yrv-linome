@@ -11,9 +11,13 @@ use crate::preset::PresetManager;
 use crate::setup::{self, RevertReport, SetupReport, SetupStatus};
 use crate::shell::{self, ShellConfig, ShellExtensionsAvailability};
 use crate::snapshot::DesktopSnapshot;
+use crate::startup::{self, CustomStartupRequest, DesktopAppInfo, StartupApp};
 use crate::wallpaper::rotate::WallpaperRotateConfig;
 use crate::wallpaper::sync::{WallpaperSyncConfig, WallpaperSyncReport};
 use crate::wallpaper::{self, PictureOption, WallpaperConfig};
+use crate::windows::{
+    self, ButtonPlacement, FocusMode, TitlebarAction, WindowActionKey, WindowsConfig,
+};
 
 /// High-level service facade shared by both `linome-cli` and `linome-gui`.
 pub struct LinomeService<S: SettingsStore> {
@@ -218,6 +222,72 @@ impl<S: SettingsStore> LinomeService<S> {
         notifications::set_notifications(&self.store, config)
     }
 
+    pub fn get_windows(&self) -> Result<WindowsConfig> {
+        windows::get_windows(&self.store)
+    }
+
+    pub fn set_windows(&self, config: &WindowsConfig) -> Result<()> {
+        windows::set_windows(&self.store, config)
+    }
+
+    pub fn set_window_double_click_action(&self, action: TitlebarAction) -> Result<()> {
+        windows::set_double_click_action(&self.store, action)
+    }
+
+    pub fn set_window_middle_click_action(&self, action: TitlebarAction) -> Result<()> {
+        windows::set_middle_click_action(&self.store, action)
+    }
+
+    pub fn set_window_secondary_click_action(&self, action: TitlebarAction) -> Result<()> {
+        windows::set_secondary_click_action(&self.store, action)
+    }
+
+    pub fn set_window_button_layout(
+        &self,
+        show_minimize: bool,
+        show_maximize: bool,
+        placement: ButtonPlacement,
+    ) -> Result<()> {
+        windows::set_button_layout(&self.store, show_minimize, show_maximize, placement)
+    }
+
+    pub fn update_window_button_layout(
+        &self,
+        show_minimize: Option<bool>,
+        show_maximize: Option<bool>,
+        placement: Option<ButtonPlacement>,
+    ) -> Result<()> {
+        windows::update_button_layout(&self.store, show_minimize, show_maximize, placement)
+    }
+
+    pub fn set_window_attach_modal_dialogs(&self, enabled: bool) -> Result<()> {
+        windows::set_attach_modal_dialogs(&self.store, enabled)
+    }
+
+    pub fn set_window_center_new_windows(&self, enabled: bool) -> Result<()> {
+        windows::set_center_new_windows(&self.store, enabled)
+    }
+
+    pub fn set_window_action_key(&self, key: WindowActionKey) -> Result<()> {
+        windows::set_window_action_key(&self.store, key)
+    }
+
+    pub fn set_window_resize_with_secondary_click(&self, enabled: bool) -> Result<()> {
+        windows::set_resize_with_secondary_click(&self.store, enabled)
+    }
+
+    pub fn set_window_focus_mode(&self, mode: FocusMode) -> Result<()> {
+        windows::set_focus_mode(&self.store, mode)
+    }
+
+    pub fn set_window_auto_raise(&self, enabled: bool) -> Result<()> {
+        windows::set_auto_raise(&self.store, enabled)
+    }
+
+    pub fn reset_windows(&self) -> Result<()> {
+        windows::reset_windows(&self.store)
+    }
+
     fn shell_style_config_path(&self) -> Option<PathBuf> {
         if self.store.is_system_store() {
             shell::default_shell_style_config_path().ok()
@@ -259,8 +329,12 @@ impl<S: SettingsStore> LinomeService<S> {
             self.get_fonts()?,
             self.get_notifications()?,
         );
-        Ok(match self.get_shell() {
+        let snap = match self.get_shell() {
             Ok(shell) => snap.with_shell(shell),
+            Err(_) => snap,
+        };
+        Ok(match self.get_windows() {
+            Ok(windows) => snap.with_windows(windows),
             Err(_) => snap,
         })
     }
@@ -272,6 +346,9 @@ impl<S: SettingsStore> LinomeService<S> {
         self.set_notifications(&snapshot.notifications)?;
         if let Some(shell) = &snapshot.shell {
             self.set_shell(shell)?;
+        }
+        if let Some(windows) = &snapshot.windows {
+            self.set_windows(windows)?;
         }
         Ok(())
     }
@@ -340,5 +417,52 @@ impl<S: SettingsStore> LinomeService<S> {
 
     pub fn revert_extension_setup(&self) -> Result<RevertReport> {
         setup::revert_extension_setup()
+    }
+
+    fn autostart_dir(&self) -> Result<PathBuf> {
+        if self.store.is_system_store() {
+            startup::default_autostart_dir()
+        } else if let Some(home) = &self.sync_home_dir {
+            Ok(home.join(".config/autostart"))
+        } else {
+            Err(LinomeError::Validation(
+                "sync_home_dir must be set when using a non-system store for startup operations"
+                    .to_string(),
+            ))
+        }
+    }
+
+    fn application_dirs(&self) -> Vec<PathBuf> {
+        if self.store.is_system_store() {
+            startup::default_application_dirs()
+        } else if let Some(home) = &self.sync_home_dir {
+            vec![home.join(".local/share/applications")]
+        } else {
+            Vec::new()
+        }
+    }
+
+    pub fn list_startup_apps(&self) -> Result<Vec<StartupApp>> {
+        startup::list_startup_apps(&self.autostart_dir()?)
+    }
+
+    pub fn discover_installed_apps(&self) -> Vec<DesktopAppInfo> {
+        startup::discover_installed_apps_in(&self.application_dirs())
+    }
+
+    pub fn add_startup_app(&self, app_id: &str) -> Result<StartupApp> {
+        startup::add_startup_app_by_id(&self.autostart_dir()?, &self.application_dirs(), app_id)
+    }
+
+    pub fn add_custom_startup_app(&self, req: &CustomStartupRequest) -> Result<StartupApp> {
+        startup::add_custom_startup_app(&self.autostart_dir()?, req)
+    }
+
+    pub fn set_startup_app_enabled(&self, id: &str, enabled: bool) -> Result<StartupApp> {
+        startup::set_startup_app_enabled(&self.autostart_dir()?, id, enabled)
+    }
+
+    pub fn remove_startup_app(&self, id: &str) -> Result<String> {
+        startup::remove_startup_app(&self.autostart_dir()?, id)
     }
 }

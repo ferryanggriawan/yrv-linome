@@ -10,6 +10,7 @@ use crate::fonts::FontsConfig;
 use crate::notifications::NotificationsConfig;
 use crate::shell::ShellConfig;
 use crate::wallpaper::WallpaperConfig;
+use crate::windows::WindowsConfig;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DesktopSnapshot {
@@ -21,6 +22,8 @@ pub struct DesktopSnapshot {
     pub notifications: NotificationsConfig,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shell: Option<ShellConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub windows: Option<WindowsConfig>,
 }
 
 impl DesktopSnapshot {
@@ -39,11 +42,17 @@ impl DesktopSnapshot {
             fonts,
             notifications,
             shell: None,
+            windows: None,
         }
     }
 
     pub fn with_shell(mut self, shell: ShellConfig) -> Self {
         self.shell = Some(shell);
+        self
+    }
+
+    pub fn with_windows(mut self, windows: WindowsConfig) -> Self {
+        self.windows = Some(windows);
         self
     }
 
