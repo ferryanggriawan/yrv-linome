@@ -31,6 +31,7 @@ export default class LinomeTrayGroupExtension extends Extension {
             drawer_columns: DEFAULT_DRAWER_COLUMNS,
         };
         this._expanded = false;
+        this._syncing = false;
         this._managed = new Map();
         this._reloadTimeoutId = null;
         this._pollTimeoutId = null;
@@ -153,6 +154,7 @@ export default class LinomeTrayGroupExtension extends Extension {
         }
         this._drawerMenuManager = null;
         this._indicatorMenuManager = null;
+        this._syncing = false;
     }
 
     _setupButton() {
@@ -574,10 +576,46 @@ export default class LinomeTrayGroupExtension extends Extension {
         entry.detachedFromPanelMenu = false;
     }
 
+    _isIndicatorVisible(entry) {
+        return Boolean(entry?.indicator?.visible);
+    }
+
+    _detachHiddenFromDrawer(entry) {
+        const {container, origParent} = entry;
+        if (!container)
+            return;
+
+        const currentParent = container.get_parent();
+        const targetParent = (origParent && origParent !== this._drawerBox)
+            ? origParent
+            : Main.panel._rightBox;
+
+        if (currentParent === this._drawerBox && targetParent) {
+            try {
+                this._drawerBox.remove_child(container);
+                targetParent.add_child(container);
+            } catch {
+                // Ignore if parent actor was destroyed.
+            }
+        }
+
+        entry.gridCol = null;
+        entry.gridRow = null;
+        container.visible = false;
+    }
+
     _restoreEntry(entry) {
         this._reattachToPanelMenuManager(entry);
         this._restoreEntryStyle(entry);
-        const {container, origParent, destroyId} = entry;
+        const {container, origParent, destroyId, visibleId, indicator} = entry;
+        if (visibleId !== null && indicator) {
+            try {
+                indicator.disconnect(visibleId);
+            } catch {
+                // Indicator may already be destroyed.
+            }
+            entry.visibleId = null;
+        }
         if (destroyId !== null && container) {
             try {
                 container.disconnect(destroyId);
@@ -605,7 +643,7 @@ export default class LinomeTrayGroupExtension extends Extension {
 
         entry.gridCol = null;
         entry.gridRow = null;
-        container.visible = true;
+        container.visible = Boolean(entry.indicator?.visible);
     }
 
     _layoutDrawerGrid() {
@@ -618,7 +656,7 @@ export default class LinomeTrayGroupExtension extends Extension {
         );
         let idx = 0;
         for (const entry of this._managed.values()) {
-            if (!entry.container)
+            if (!entry.container || !this._isIndicatorVisible(entry))
                 continue;
             const col = idx % cols;
             const row = Math.floor(idx / cols);
@@ -641,86 +679,117 @@ export default class LinomeTrayGroupExtension extends Extension {
     }
 
     _syncIndicators() {
-        if (!this._button || !this._drawerBox)
+        if (!this._button || !this._drawerBox || this._syncing)
             return;
 
-        const statusArea = Main.panel.statusArea ?? {};
-        const activeIds = new Set();
+        this._syncing = true;
+        try {
+            const statusArea = Main.panel.statusArea ?? {};
+            const activeIds = new Set();
 
-        for (const [id, indicator] of Object.entries(statusArea)) {
-            if (!id.startsWith(INDICATOR_PREFIX) || !indicator || !indicator.container)
-                continue;
+            for (const [id, indicator] of Object.entries(statusArea)) {
+                if (!id.startsWith(INDICATOR_PREFIX) || !indicator || !indicator.container)
+                    continue;
 
-            const container = indicator.container;
-            if (this._isPinned(id)) {
-                const existing = this._managed.get(id);
-                if (existing) {
-                    this._restoreEntry(existing);
-                    this._managed.delete(id);
+                const container = indicator.container;
+                if (this._isPinned(id)) {
+                    const existing = this._managed.get(id);
+                    if (existing) {
+                        this._restoreEntry(existing);
+                        this._managed.delete(id);
+                    } else {
+                        container.visible = Boolean(indicator.visible);
+                    }
+                    continue;
+                }
+
+                activeIds.add(id);
+
+                let entry = this._managed.get(id);
+                if (!entry) {
+                    const origParent = container.get_parent();
+                    const destroyId = container.connect('destroy', () => {
+                        const existing = this._managed.get(id);
+                        if (existing?.visibleId !== null && existing?.indicator) {
+                            try {
+                                existing.indicator.disconnect(existing.visibleId);
+                            } catch {
+                                // Indicator may already be destroyed.
+                            }
+                            existing.visibleId = null;
+                        }
+                        this._managed.delete(id);
+                        this._syncIndicators();
+                    });
+                    const visibleId = indicator.connect('notify::visible', () => {
+                        this._syncIndicators();
+                    });
+                    entry = {
+                        indicator,
+                        container,
+                        origParent,
+                        destroyId,
+                        visibleId,
+                        menuOpenId: null,
+                        detachedFromPanelMenu: false,
+                        hasCustomStyle: false,
+                        origStyle: null,
+                        styledChild: null,
+                        origChildStyle: null,
+                        gridCol: null,
+                        gridRow: null,
+                    };
+                    this._managed.set(id, entry);
+                }
+
+                const isVisible = this._isIndicatorVisible(entry);
+                if (this._config.mode === 'popup') {
+                    if (isVisible) {
+                        this._detachFromPanelMenuManager(entry);
+                        this._applyEntryDrawerStyle(entry, this._config.icon_padding);
+                        container.visible = true;
+                    } else {
+                        this._detachHiddenFromDrawer(entry);
+                    }
                 } else {
-                    container.visible = true;
+                    this._reattachToPanelMenuManager(entry);
+                    this._restoreEntryStyle(entry);
+                    const currentParent = container.get_parent();
+                    if (currentParent === this._drawerBox) {
+                        const targetParent = entry.origParent ?? Main.panel._rightBox;
+                        this._drawerBox.remove_child(container);
+                        entry.gridCol = null;
+                        entry.gridRow = null;
+                        if (targetParent)
+                            targetParent.add_child(container);
+                    }
+                    container.visible = this._expanded && isVisible;
                 }
-                continue;
             }
 
-            activeIds.add(id);
-
-            let entry = this._managed.get(id);
-            if (!entry) {
-                const origParent = container.get_parent();
-                const destroyId = container.connect('destroy', () => {
+            for (const [id, entry] of this._managed.entries()) {
+                if (!activeIds.has(id)) {
+                    this._restoreEntry(entry);
                     this._managed.delete(id);
-                    if (this._config.mode === 'popup')
-                        this._layoutDrawerGrid();
-                });
-                entry = {
-                    indicator,
-                    container,
-                    origParent,
-                    destroyId,
-                    menuOpenId: null,
-                    detachedFromPanelMenu: false,
-                    hasCustomStyle: false,
-                    origStyle: null,
-                    styledChild: null,
-                    origChildStyle: null,
-                    gridCol: null,
-                    gridRow: null,
-                };
-                this._managed.set(id, entry);
-            }
-
-            if (this._config.mode === 'popup') {
-                this._detachFromPanelMenuManager(entry);
-                this._applyEntryDrawerStyle(entry, this._config.icon_padding);
-                container.visible = true;
-            } else {
-                this._reattachToPanelMenuManager(entry);
-                this._restoreEntryStyle(entry);
-                const currentParent = container.get_parent();
-                if (currentParent === this._drawerBox) {
-                    const targetParent = entry.origParent ?? Main.panel._rightBox;
-                    this._drawerBox.remove_child(container);
-                    entry.gridCol = null;
-                    entry.gridRow = null;
-                    if (targetParent)
-                        targetParent.add_child(container);
                 }
-                container.visible = this._expanded;
             }
-        }
 
-        for (const [id, entry] of this._managed.entries()) {
-            if (!activeIds.has(id)) {
-                this._restoreEntry(entry);
-                this._managed.delete(id);
+            if (this._config.mode === 'popup')
+                this._layoutDrawerGrid();
+
+            let visibleCount = 0;
+            for (const entry of this._managed.values()) {
+                if (this._isIndicatorVisible(entry))
+                    visibleCount++;
             }
+
+            if (visibleCount === 0 && this._button.menu?.isOpen)
+                this._button.menu.close(false);
+
+            if (this._button.container)
+                this._button.container.visible = visibleCount > 0;
+        } finally {
+            this._syncing = false;
         }
-
-        if (this._config.mode === 'popup')
-            this._layoutDrawerGrid();
-
-        if (this._button.container)
-            this._button.container.visible = this._managed.size > 0;
     }
 }

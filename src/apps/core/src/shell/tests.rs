@@ -219,6 +219,8 @@ fn install_tray_group_extension_writes_all_files() {
     assert!(ext_js.contains("_resolvePanelSurface"));
     assert!(ext_js.contains("linome-tray-dark"));
     assert!(ext_js.contains("linome-tray-light"));
+    assert!(ext_js.contains("_isIndicatorVisible"));
+    assert!(ext_js.contains("notify::visible"));
     let css = fs::read_to_string(ext_dir.join("stylesheet.css")).unwrap();
     assert!(css.contains(".linome-tray-drawer-menu"));
     assert!(css.contains(".linome-tray-drawer-box .panel-button"));
