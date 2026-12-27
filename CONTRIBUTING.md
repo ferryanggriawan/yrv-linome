@@ -11,6 +11,8 @@ The Rust workspace lives under `src/apps/`:
 - `src/apps/gui` (`linome-gui`): GTK4/Libadwaita GUI (`linome-gui`, built with Relm4)
 - `deploy/`: install/uninstall scripts, desktop entry, and icon
 
+See [src/apps/README.md](src/apps/README.md) for the full directory structure, feature-to-module matrix, and checklist for adding new features.
+
 ## Prerequisites
 
 On Ubuntu 26.04:

@@ -5,7 +5,9 @@ mod fonts;
 mod notifications;
 mod preset;
 mod shell;
+mod startup;
 mod wallpaper;
+mod windows;
 
 use app::App;
 use relm4::RelmApp;

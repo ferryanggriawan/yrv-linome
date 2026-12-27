@@ -8,8 +8,10 @@ mod preset;
 mod router;
 mod setup;
 mod shell;
+mod startup;
 mod status;
 mod wallpaper;
+mod windows;
 
 use anyhow::Result;
 use clap::Parser;
